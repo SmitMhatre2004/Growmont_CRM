@@ -307,6 +307,21 @@ void main() {
       expect(await run(), isA<MarkSuccess>());
     });
 
+    test('the prompt allows the phone PIN, pattern or password', () async {
+      final auth = _RecordingAuth();
+      expect(
+        await LocalAuthGateway(auth).authenticate('why'),
+        BiometricResult.passed,
+      );
+      expect(auth.args[#biometricOnly], isFalse);
+      expect(auth.args[#localizedReason], 'why');
+      auth.passes = false;
+      expect(
+        await LocalAuthGateway(auth).authenticate('why'),
+        BiometricResult.cancelled,
+      );
+    });
+
     test('local_auth v3 codes: quiet cancels, enrolment, lockout, the rest', () async {
       Future<BiometricResult> via(LocalAuthExceptionCode c) =>
           LocalAuthGateway(_ThrowingAuth(c)).authenticate('why');
@@ -329,6 +344,18 @@ void main() {
     });
   });
 
+}
+
+/// Records what authenticate() was asked for and answers with [passes].
+class _RecordingAuth implements LocalAuthentication {
+  bool passes = true;
+  Map<Symbol, dynamic> args = const {};
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) {
+    args = invocation.namedArguments;
+    return Future<bool>.value(passes);
+  }
 }
 
 /// Throws the given local_auth failure from authenticate().

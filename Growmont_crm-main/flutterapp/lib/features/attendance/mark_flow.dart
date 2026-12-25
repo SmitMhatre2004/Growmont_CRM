@@ -33,7 +33,7 @@ class MarkFailed extends MarkOutcome {
 
 /// The mark sequence, one step at a time:
 /// server config -> location access -> fresh GPS -> local distance check ->
-/// early-leave confirmation -> biometric -> server.
+/// early-leave confirmation -> fingerprint, face or phone password -> server.
 ///
 /// The server repeats every check; the local ones only spare the person a
 /// fingerprint prompt that was going to be refused anyway.
@@ -179,7 +179,8 @@ class MarkFlow {
       }
     }
 
-    // 6. Biometric. Cancelling is quiet; anything else is explained.
+    // 6. Fingerprint, face or phone password. Cancelling is quiet; anything
+    // else is explained.
     onStatus('Confirm it is you...');
     final bio = await biometric.authenticate(
       action == 'in'
@@ -191,19 +192,20 @@ class MarkFlow {
         return const MarkCancelled();
       case BiometricResult.notEnrolled:
         return const MarkFailed(
-          'No fingerprint or face is set up on this phone. Add one in the '
-          'phone\'s security settings, or ask an admin for help.',
+          'No screen lock is set up on this phone. Add a fingerprint, face, '
+          'PIN, pattern or password in the phone\'s security settings, or ask '
+          'an admin for help.',
         );
       case BiometricResult.unavailable:
         return const MarkFailed(
-          'Fingerprint or face confirmation is not available on this '
-          'phone. Ask an admin for help.',
+          'Fingerprint, face or phone password confirmation is not available '
+          'on this phone. Ask an admin for help.',
         );
       case BiometricResult.lockedOut:
         return const MarkFailed(
-          'Fingerprint or face confirmation is locked after too many '
-          'attempts. Unlock your phone with its PIN, then try again, or ask '
-          'an admin for help.',
+          'Confirmation is locked after too many attempts. Lock your phone, '
+          'unlock it with its PIN, pattern or password, then try again, or '
+          'ask an admin for help.',
           fix: MarkFix.retry,
         );
       case BiometricResult.passed:
@@ -222,6 +224,7 @@ class MarkFlow {
           isMocked: fix.isMocked,
           positionAgeMs: fix.positionAgeMs,
           deviceId: await deviceId(),
+          // The phone confirmed its owner, by biometric or by screen lock.
           biometricPassed: true,
         ),
       );

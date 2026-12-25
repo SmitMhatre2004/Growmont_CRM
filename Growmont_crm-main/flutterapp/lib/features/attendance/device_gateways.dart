@@ -163,6 +163,9 @@ enum BiometricResult {
   lockedOut,
 }
 
+/// Confirms the phone's owner: fingerprint or face, or the phone's own
+/// PIN, pattern or password. The operating system checks the secret; the app
+/// only learns whether it passed, never the secret or which method was used.
 abstract class BiometricGateway {
   Future<BiometricResult> authenticate(String reason);
 }
@@ -178,7 +181,9 @@ class LocalAuthGateway implements BiometricGateway {
     try {
       final ok = await _auth.authenticate(
         localizedReason: reason,
-        biometricOnly: true,
+        // Lets the system prompt offer "Use PIN / pattern / password", and go
+        // straight to it on phones with no fingerprint or face set up.
+        biometricOnly: false,
         persistAcrossBackgrounding: true,
       );
       return ok ? BiometricResult.passed : BiometricResult.cancelled;

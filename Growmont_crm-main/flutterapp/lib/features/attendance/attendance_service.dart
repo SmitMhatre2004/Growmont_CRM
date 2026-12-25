@@ -206,8 +206,8 @@ String attendanceErrorMessage(Object error) {
     case 'stale_location':
       return 'Your location reading was too old. Please try again.';
     case 'biometric_required':
-      return 'Fingerprint or face confirmation is required to mark '
-          'attendance.';
+      return 'Fingerprint, face or phone password confirmation is required '
+          'to mark attendance.';
     case 'device_in_use':
       return 'This phone has already been used to mark attendance for '
           'someone else today.';
