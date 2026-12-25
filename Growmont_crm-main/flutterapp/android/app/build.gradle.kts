@@ -77,15 +77,8 @@ android {
             // known, so an APK signed with it cannot be updated from any
             // other machine and can be forged by anyone. Fail loudly
             // instead — a debug-signed release must never reach a user.
-            if (!keystorePropertiesFile.exists()) {
-                throw GradleException(
-                    "android/key.properties not found — cannot build a release APK.\n" +
-                    "This file holds the release signing credentials and is gitignored " +
-                    "by design, so it does not arrive with a clone.\n" +
-                    "Restore it and growmont-release.jks from your backup. " +
-                    "See flutterapp/ANDROID_RELEASE.md."
-                )
-            }
+            // The hard failure is enforced on the resolved task graph at the
+            // bottom of this file, not here.
             signingConfig = signingConfigs.getByName("release")
             // Minify/shrinkResources deliberately left off (the Flutter
             // default). A Flutter APK's size is dominated by the AOT-
@@ -96,6 +89,27 @@ android {
             // Not worth the risk on a sideloaded build with no staged
             // rollout to catch it.
         }
+    }
+}
+
+// Deliberately outside `buildTypes { release { ... } }`: Gradle evaluates
+// every build type during the configuration phase of *every* invocation, so
+// a throw inside that block aborted `assembleDebug` as well -- the opposite
+// of what the signingConfigs comment above promises. Inspecting the resolved
+// task graph keeps the loud failure for release artifacts while letting
+// debug builds and `flutter test` run on a machine without the credentials.
+gradle.taskGraph.whenReady {
+    val needsReleaseSigning = allTasks.any { task ->
+        task.project == project && task.name.endsWith("Release")
+    }
+    if (needsReleaseSigning && !keystorePropertiesFile.exists()) {
+        throw GradleException(
+            "android/key.properties not found - cannot build a release APK.\n" +
+            "This file holds the release signing credentials and is gitignored " +
+            "by design, so it does not arrive with a clone.\n" +
+            "Restore it and growmont-release.jks from your backup. " +
+            "See flutterapp/ANDROID_RELEASE.md."
+        )
     }
 }
 

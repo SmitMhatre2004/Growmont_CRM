@@ -107,12 +107,19 @@ void main() async {
 /// while "connected to the emulator". Emulator data is small and local, so
 /// there is nothing to gain from caching it.
 ///
-/// The Functions emulator is deliberately not wired up. Nothing in the app
-/// that this mode is used to exercise calls a Cloud Function, and running
-/// them would need `npm install` under functions/ first. Account
-/// management (create employee, change password, review) therefore does
-/// not work in emulator mode — seed those accounts with the seed script
-/// instead.
+/// Nothing is wired up here for Functions, and nothing needs to be:
+/// callables do not go through the `cloud_functions` plugin at all.
+/// [CloudCallables.endpoint] speaks the callable protocol over plain HTTP
+/// and already switches to `emulatorHost:functionsPort` whenever
+/// [DevConfig.useFirebaseEmulator] is set, so the emulator is reached as
+/// soon as it is running.
+///
+/// It does have to BE running: attendance is callable-only
+/// (`CallableAttendanceService`), and `attendanceGetToday` is step 1 of the
+/// mark flow, so on a device the fingerprint prompt is unreachable without
+/// it. Start the suite with `functions` in the `--only` list, after
+/// `npm install` under functions/. The same applies to account management
+/// (create employee, change password, review).
 Future<void> _connectToEmulators() async {
   final host = DevConfig.emulatorHost;
 
